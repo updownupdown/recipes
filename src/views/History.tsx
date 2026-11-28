@@ -68,10 +68,10 @@ export function VersionHistory({ connected, onMessage }: { connected: boolean; o
   };
 
   return (
-    <section className="panel" id="history">
-      <div className="panel-head"><span className="tile soft"><Icon name="clock" /></span><span><b>Version history</b><small>Every sync saves a version in your Drive. Restore any of them.</small></span></div>
+    <div className="subsec" id="history">
+      <div className="subsec-head"><Icon name="clock" size={18} /><span><b>Version history</b><small>Every sync saves a version in your Drive. Restore any of them.</small></span></div>
       {!connected ? (
-        <p className="small muted">Connect Google Drive on the Sync tab to keep a version history.</p>
+        <p className="small muted">Connect Google Drive above to keep a version history.</p>
       ) : !revs ? (
         <div><button className="pill" onClick={load} disabled={busy === 'list'}>{busy === 'list' ? 'Loading…' : 'Show versions'}</button></div>
       ) : (
@@ -109,7 +109,7 @@ export function VersionHistory({ connected, onMessage }: { connected: boolean; o
           <p className="small muted">Drive keeps versions for 30 days. One version a week, and the one before any restore, is kept for good (ticked).</p>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

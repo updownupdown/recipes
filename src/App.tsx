@@ -1,3 +1,4 @@
+import { PrintView } from './views/PrintView';
 import { useEffect, useRef, useState } from 'react';
 import { useHashRoute, useRecipes } from './hooks';
 import { Home } from './views/Home';
@@ -29,6 +30,8 @@ export function App() {
   // Settings opens as a pop-up over the page you were on.
   const isSettings = page === 'settings' || page === 'data';
   if (!isSettings) under.current = route;
+  // The print layout covers the whole screen, so Settings never opens over it.
+  if (isSettings && under.current[0] === 'print') under.current = [''];
   const [upPage = '', upArg] = isSettings ? under.current : route;
   const base = upPage.split('#')[0];
   let body;
@@ -36,6 +39,7 @@ export function App() {
   else if (!recipes) body = <p className="muted pad">Loading…</p>;
   else if (base === 'recipe' && upArg) body = <RecipeView key={upArg} recipe={recipes.find((r) => r.id === upArg)} recipes={recipes} />;
   else if (base === 'edit') body = <RecipeEdit key={upArg ?? 'new'} recipe={upArg ? recipes.find((r) => r.id === upArg) : undefined} />;
+  else if (base === 'print') body = <PrintView recipes={recipes} arg={upArg} />;
   else if (base === 'add') body = <AddRecipe />;
   else if (base === 'duplicates') body = <Duplicates recipes={recipes} />;
   else if (base === 'all') body = <AllRecipes key="all" recipes={recipes} />;

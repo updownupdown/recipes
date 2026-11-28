@@ -1,3 +1,4 @@
+import { openPrint } from './PrintView';
 import { useEffect, useState } from 'react';
 import { ask } from '../ask';
 import { deleteRecipe, markViewed, setCookNext, setFavorite } from '../db';
@@ -45,6 +46,7 @@ export function RecipeView({ recipe, recipes }: { recipe?: Recipe; recipes: Reci
             { label: 'Share', short: 'Share', icon: 'share', onClick: share },
             { label: 'Download as JSON', short: 'JSON', icon: 'download', onClick: () => download(slug(recipe.title) + '.json', toJSON([recipe]), 'application/json') },
             { label: 'Download as text', short: 'Text', icon: 'download', onClick: () => download(slug(recipe.title) + '.txt', toText([recipe]), 'text/plain') },
+            { label: 'Save as PDF', short: 'PDF', icon: 'file', onClick: () => openPrint([recipe.id]) },
             { label: 'Delete recipe', short: 'Delete', icon: 'trash', danger: true, onClick: remove },
           ]} />
         </span>

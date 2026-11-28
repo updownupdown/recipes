@@ -1,3 +1,4 @@
+import { openPrint } from './PrintView';
 import { useEffect, useRef, useState } from 'react';
 import { isSignedIn, requestToken, signedInEmail, signOut } from '../auth';
 import { allRecipes, mergeRecipes, saveRecipe } from '../db';
@@ -29,7 +30,7 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
   const label = picked.size ? `${picked.size} selected` : `all ${recipes.length}`;
   const stamp = new Date().toISOString().slice(0, 10);
 
-  const tab: Tab = anchor === 'import' || anchor === 'export' || anchor === 'data' ? 'data' : anchor === 'history' || anchor === 'deleted' ? 'history' : 'sync';
+  const tab: Tab = anchor === 'import' || anchor === 'export' || anchor === 'data' ? 'data' : anchor === 'manage' || anchor === 'deleted' || anchor === 'categories' || anchor === 'duplicates' ? 'manage' : 'sync';
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => { body.current?.scrollTo(0, 0); }, [tab]);
   useEffect(() => {
@@ -136,10 +137,7 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
         {msg && <p className="banner flush">{msg}</p>}
 
         {tab === 'sync' && <>
-        <div className="stats">
-          {stats.map(([n, l]) => <div key={l}><b>{n}</b><small>{l}</small></div>)}
-        </div>
-        <section className="panel" id="sync">
+        <section className="panel roomy" id="sync">
           <div className="panel-head"><span className="tile soft"><Icon name="cloud" /></span><span><b>Google Drive sync</b><small>{connected ? `Signed in${signedInEmail() ? ` as ${signedInEmail()}` : ''}` : 'Keep your phone and computer in sync'}</small></span></div>
           {connected ? (
             <div className="row gap wrap"><SyncBadge /><button className="pill" onClick={() => syncNow(true).catch((e) => setMsg(e.message))}><Icon name="refresh" size={13} />Sync now</button><button className="pill danger push" onClick={disconnect}>Disconnect</button></div>
@@ -149,6 +147,7 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
               <div><button className="btn" onClick={connect}>Connect Google Drive</button></div>
             </>
           )}
+          <VersionHistory connected={connected} onMessage={(m) => { setMsg(m); body.current?.scrollTo(0, 0); }} />
         </section>
 
         <div className="about">
@@ -159,8 +158,22 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
         </div>
         </>}
 
-        {tab === 'history' && <>
-        <VersionHistory connected={connected} onMessage={(m) => { setMsg(m); body.current?.scrollTo(0, 0); }} />
+        {tab === 'manage' && <>
+        <div className="stats">
+          {stats.map(([n, l]) => <div key={l}><b>{n}</b><small>{l}</small></div>)}
+        </div>
+        <section className="panel" id="categories">
+          <div className="panel-head"><span className="tile soft"><Icon name="wand" /></span><span><b>Categories</b><small>Pick categories for every recipe from its title and ingredients. Your own categories stay.</small></span></div>
+          <div className="row gap wrap">
+            <button className="pill" disabled={!recipes.length} onClick={autoPickAll}><Icon name="wand" size={13} />Auto-pick categories for all recipes</button>
+            {undoCats && <button className="pill" onClick={undoAutoPick}><Icon name="refresh" size={13} />Undo</button>}
+          </div>
+        </section>
+
+        <section className="panel" id="duplicates">
+          <div className="panel-head"><span className="tile soft"><Icon name="merge" /></span><span><b>Merge duplicates</b><small>Find recipes that look alike and combine them.</small></span></div>
+          <div className="row gap"><button className="pill" onClick={() => go('duplicates')}><Icon name="merge" size={13} />Find duplicates</button></div>
+        </section>
         <RecentlyDeleted onMessage={(m) => { setMsg(m); body.current?.scrollTo(0, 0); }} />
         </>}
 
@@ -176,6 +189,7 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
           <div className="row gap wrap">
             <button className="pill" disabled={!recipes.length} onClick={() => download(`myrecipes-${stamp}.json`, toJSON(chosen), 'application/json')}><Icon name="download" size={13} />JSON</button>
             <button className="pill" disabled={!recipes.length} onClick={() => download(`myrecipes-${stamp}.txt`, toText(chosen), 'text/plain')}><Icon name="file" size={13} />Plain text</button>
+            <button className="pill" disabled={!recipes.length} onClick={() => openPrint(chosen.map((r) => r.id))}><Icon name="file" size={13} />PDF</button>
             <button className="pill" disabled={!recipes.length || busy} onClick={exportDoc}><Icon name="file" size={13} />{busy ? 'Creating…' : 'Google Doc'}</button>
           </div>
           {docLink && <p className="banner flush">Google Doc created in your MyRecipes folder. <a href={docLink} target="_blank" rel="noreferrer">Open it</a></p>}
@@ -192,18 +206,6 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
           )}
         </section>
 
-        <section className="panel" id="categories">
-          <div className="panel-head"><span className="tile soft"><Icon name="wand" /></span><span><b>Categories</b><small>Pick categories for every recipe from its title and ingredients. Your own categories stay.</small></span></div>
-          <div className="row gap wrap">
-            <button className="pill" disabled={!recipes.length} onClick={autoPickAll}><Icon name="wand" size={13} />Auto-pick categories for all recipes</button>
-            {undoCats && <button className="pill" onClick={undoAutoPick}><Icon name="refresh" size={13} />Undo</button>}
-          </div>
-        </section>
-
-        <section className="panel" id="duplicates">
-          <div className="panel-head"><span className="tile soft"><Icon name="merge" /></span><span><b>Merge duplicates</b><small>Find recipes that look alike and combine them.</small></span></div>
-          <div className="row gap"><button className="pill" onClick={() => go('duplicates')}><Icon name="merge" size={13} />Find duplicates</button></div>
-        </section>
         </>}
       </div>
       </div>
@@ -211,5 +213,5 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
   );
 }
 
-type Tab = 'sync' | 'data' | 'history';
-const TABS: [Tab, string][] = [['sync', 'Sync'], ['data', 'Import & export'], ['history', 'History']];
+type Tab = 'sync' | 'data' | 'manage';
+const TABS: [Tab, string][] = [['sync', 'Sync'], ['data', 'Import & export'], ['manage', 'Manage']];
