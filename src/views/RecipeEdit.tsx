@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { categoryLook, lookVars, recipeLook } from '../categories';
+import { categoryLook, lookVars } from '../categories';
 import { fixCaps, hasAllCaps } from '../caps';
 import { allRecipes, saveRecipe } from '../db';
 import { ask } from '../ask';
@@ -34,7 +34,6 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
   const currentIns = () => texts(ins);
   const setContent = (i: string[], st: string[]) => { setIng(toLines(i)); setIns(toLines(st)); };
 
-  const look = recipeLook({ title, categories: cats, ingredients: currentIng() });
   const snapshot = () => JSON.stringify([title, cats, servings, time, currentIng(), currentIns(), notes, source]);
   const [initial] = useState(snapshot);
   const shouting = hasAllCaps({ title, ingredients: currentIng(), instructions: currentIns() });
@@ -93,12 +92,11 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
           </div>
         )}
         <div className="title-row">
-          <span className="tile tint" style={lookVars(look)}><Icon name={look.icon} /></span>
           <input id="title" className="field big" placeholder="Recipe name" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!recipe} />
         </div>
 
         <div>
-          <div className="lbl">Categories <small>colour and icon come from the first one</small></div>
+          <div className="lbl">Categories</div>
           <div className="catpick">
             {cats.map((c) => {
               const l = categoryLook(c);
@@ -108,6 +106,14 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
           </div>
         </div>
 
+        <div className="lbl edit-mode">Ingredients</div>
+        <LineEditor kind="ing" lines={ing} onChange={setIng} placeholder="2 cups flour, or paste a whole list" />
+        <div className="lbl">Steps</div>
+        <LineEditor kind="step" lines={ins} onChange={setIns} placeholder="First step" />
+
+        <label className="lbl">Notes
+          <textarea id="notes" className="field" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </label>
         <div className="row gap wrap meta-edit">
           <div className="meta-field"><span className="meta-label">Time</span>
             {timeAsText ? (
@@ -128,15 +134,7 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
           </div>
         </div>
 
-        <div className="lbl edit-mode">Ingredients <small>one per line; # starts a section</small></div>
-        <LineEditor kind="ing" lines={ing} onChange={setIng} placeholder="2 cups flour, or paste a whole list" />
-        <div className="lbl">Steps <small>one per line</small></div>
-        <LineEditor kind="step" lines={ins} onChange={setIns} placeholder="First step" />
-
-        <label className="lbl">Notes <small>optional; links work</small>
-          <textarea id="notes" className="field" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </label>
-        <label className="lbl">Source link <small>optional</small><input id="source" className="field" type="url" value={source} onChange={(e) => setSource(e.target.value)} /></label>
+        <label className="lbl">Source link<input id="source" className="field" type="url" value={source} onChange={(e) => setSource(e.target.value)} /></label>
       </div>
       {picking && <CategoryPicker value={cats} used={used} onChange={setCats} onClose={() => setPicking(false)} recipe={{ title, ingredients: currentIng(), time }} />}
     </form>
