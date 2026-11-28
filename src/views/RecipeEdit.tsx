@@ -106,7 +106,7 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
           </div>
         </div>
 
-        <div className="lbl edit-mode">Ingredients</div>
+        <div className="lbl">Ingredients</div>
         <LineEditor kind="ing" lines={ing} onChange={setIng} placeholder="2 cups flour, or paste a whole list" />
         <div className="lbl">Steps</div>
         <LineEditor kind="step" lines={ins} onChange={setIns} placeholder="First step" />

@@ -429,8 +429,7 @@ button.tm { font: inherit; font-weight: 600; font-size: .92em; cursor: pointer; 
 @media (prefers-color-scheme: dark) { .cat-links a { color: var(--cdk); } }
 
 /* Recipe editor: smart lines (LineEditor) */
-.edit-mode { padding-top: 10px; border-top: 1px solid var(--ln); margin-top: 4px; }
-.sl { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 6px 0; margin-top: -6px; }
+.sl { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 6px 0; }
 .sl-line { display: flex; align-items: flex-start; gap: 2px; padding: 0 10px 0 2px; }
 .sl-line.on { background: color-mix(in srgb, var(--ok) 6%, transparent); box-shadow: inset 3px 0 0 #6f7f3a; }
 .sl-line.dragging { background: var(--soft); box-shadow: 0 6px 18px rgba(0, 0, 0, .14); position: relative; z-index: 1; }
@@ -549,3 +548,15 @@ details.dup-fold[open] .dup-fold-body { margin-top: 8px; }
 .sl-strip-qty .sl-sc.on { background: #7a4a00; color: #fff; font-weight: 600; box-shadow: none; }
 .sl-strip-unit .sl-sc.on { background: #4d5e2a; color: #fff; font-weight: 600; box-shadow: none; }
 .sl-sep { flex: none; width: 1px; height: 24px; background: var(--ln2); margin: 0 2px; }
+
+/* Time and Servings: labels sit above plain fields, like the rest of the form */
+.meta-field { background: none; box-shadow: none; padding: 0; gap: 8px; border-radius: 0; }
+.meta-label { font-size: 14px; }
+.meta-field .hm .field { background: var(--card); box-shadow: var(--shadow); }
+.meta-field .stp.big { background: var(--card); box-shadow: var(--shadow); }
+.meta-field .stp.big button { background: var(--soft); }
+/* Mouse or wide screens: the amount and unit choices wrap onto lines instead of scrolling sideways */
+@media (pointer: fine), (min-width: 700px) {
+  .sl-strip { align-items: flex-start; }
+  .sl-strip-s { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+}
