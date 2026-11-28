@@ -4,7 +4,8 @@ import { allRecipes, mergeRecipes, saveRecipe } from '../db';
 import { existingMatch } from '../duplicates';
 import { parseRecipes } from '../parse';
 import { fixCaps } from '../caps';
-import { suggestCategories } from '../suggest';
+import { autoPick, suggestCategories } from '../suggest';
+import { ask } from '../ask';
 import { createDoc } from '../drive';
 import { download, fromJSON, toHTML, toJSON, toText } from '../exporters';
 import { Icon } from '../icons';
@@ -89,6 +90,33 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
     } catch (e) { setMsg(`Couldn't create the Google Doc: ${(e as Error).message}`); }
     setBusy(false);
   };
+  const [undoCats, setUndoCats] = useState<Recipe[]>();
+  const autoPickAll = async () => {
+    setMsg(''); setUndoCats(undefined);
+    const list = (await allRecipes()).filter((r) => !r.deleted);
+    const changes = list.map((r) => ({ r, next: autoPick(r.categories, r) })).filter(({ r, next }) => next.length && next.join('|') !== r.categories.join('|'));
+    if (!changes.length) { body.current?.scrollTo(0, 0); setMsg('Every recipe already has the categories auto-pick would choose.'); return; }
+    const ok = await ask({
+      title: `Auto-pick categories for ${changes.length} recipe${changes.length === 1 ? '' : 's'}?`,
+      body: 'Course, cuisine, main ingredient and Vegetarian or Vegan are picked from each title and ingredients. Categories you made yourself stay. You can undo this right after.',
+      yes: 'Auto-pick',
+    });
+    if (!ok) return;
+    for (const { r, next } of changes) await saveRecipe({ ...r, categories: next });
+    setUndoCats(changes.map(({ r }) => r));
+    body.current?.scrollTo(0, 0);
+    setMsg(`Updated categories on ${changes.length} recipe${changes.length === 1 ? '' : 's'}.`);
+  };
+  const undoAutoPick = async () => {
+    if (!undoCats) return;
+    for (const r of undoCats) {
+      const now = (await allRecipes()).find((x) => x.id === r.id);
+      if (now) await saveRecipe({ ...now, categories: r.categories });
+    }
+    body.current?.scrollTo(0, 0);
+    setMsg(`Put back the previous categories on ${undoCats.length} recipe${undoCats.length === 1 ? '' : 's'}.`);
+    setUndoCats(undefined);
+  };
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
@@ -162,6 +190,14 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
               ))}
             </div>
           )}
+        </section>
+
+        <section className="panel" id="categories">
+          <div className="panel-head"><span className="tile soft"><Icon name="wand" /></span><span><b>Categories</b><small>Pick categories for every recipe from its title and ingredients. Your own categories stay.</small></span></div>
+          <div className="row gap wrap">
+            <button className="pill" disabled={!recipes.length} onClick={autoPickAll}><Icon name="wand" size={13} />Auto-pick categories for all recipes</button>
+            {undoCats && <button className="pill" onClick={undoAutoPick}><Icon name="refresh" size={13} />Undo</button>}
+          </div>
         </section>
 
         <section className="panel" id="duplicates">
