@@ -4,7 +4,7 @@ import { parseRecipes, parseRecipeText } from '../parse';
 import { allRecipes, saveRecipe } from '../db';
 import { existingMatch } from '../duplicates';
 import { replace } from '../hooks';
-import { guessCategory } from '../categories';
+import { suggestCategories } from '../suggest';
 import { fixCaps } from '../caps';
 import { readerConfigured, recipeFromUrl } from '../webImport';
 import type { Recipe, RecipeDraft } from '../types';
@@ -27,8 +27,8 @@ export function takeShared(): { url?: string; text?: string } | undefined {
 
 function withGuess(d: RecipeDraft): RecipeDraft {
   if (d.categories.length) return d;
-  const g = guessCategory(d.title, d.ingredients.join(' '));
-  return g ? { ...d, categories: [g.name] } : d;
+  const c = suggestCategories(d);
+  return c.length ? { ...d, categories: c } : d;
 }
 
 export function AddRecipe() {

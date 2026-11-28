@@ -1,5 +1,6 @@
 import { RECIPE_READER_URL } from './config';
-import { canonicalCategory, categoryLook, guessCategory } from './categories';
+import { canonicalCategory, categoryLook } from './categories';
+import { suggestCategories } from './suggest';
 import { parseRecipeText, tidyDraft } from './parse';
 import { fixCaps } from './caps';
 import type { RecipeDraft } from './types';
@@ -30,7 +31,7 @@ export async function recipeFromUrl(link: string): Promise<RecipeDraft> {
   if (data.text) {
     const d = parseRecipeText(decodeEntities((data.title ? data.title + '\n' : '') + data.text));
     const f = fixCaps(d);
-    return { ...f, source: data.url ?? link, categories: guessed(f.title, f.ingredients.join(' ')) };
+    return { ...f, source: data.url ?? link, categories: suggestCategories(f) };
   }
   throw new WebImportError('No recipe found on that page.');
 }
@@ -112,10 +113,6 @@ function servings(v: unknown): number | undefined {
   return undefined;
 }
 
-function guessed(title: string, body: string): string[] {
-  const g = guessCategory(title, body);
-  return g ? [g.name] : [];
-}
 
 /** Turns the page's JSON-LD blocks into a draft, or undefined when the page has no Recipe. */
 export function recipeFromJsonLd(blocks: string[], url: string): RecipeDraft | undefined {
@@ -139,7 +136,7 @@ export function recipeFromJsonLd(blocks: string[], url: string): RecipeDraft | u
   const desc = txt(r.description);
   return tidyDraft({
     title,
-    categories: categories.length ? categories : guessed(title, ingredients.join(' ')),
+    categories: categories.length ? categories : suggestCategories({ title, ingredients }),
     servings: servings(r.recipeYield),
     time: duration(r.totalTime) ?? duration(r.cookTime),
     ingredients,

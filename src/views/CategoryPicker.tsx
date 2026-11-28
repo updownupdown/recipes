@@ -2,13 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG, canonicalCategory, categoryLook, lookVars, type Group } from '../categories';
 import { normalize } from '../hooks';
 import { Icon } from '../icons';
+import { autoPick, type RecipeText } from '../suggest';
 
 const az = (a: string, b: string) => a.localeCompare(b);
 const GROUPS: Group[] = ['Course', 'Cuisine', 'Main ingredient', 'Diet', 'Method & occasion'];
 
 /** Pop-up for choosing categories: search, grouped lists, and your own custom categories. */
-export function CategoryPicker({ value, used, onChange, onClose }: { value: string[]; used: string[]; onChange: (v: string[]) => void; onClose: () => void }) {
+export function CategoryPicker({ value, used, onChange, onClose, recipe }: { value: string[]; used: string[]; onChange: (v: string[]) => void; onClose: () => void; recipe?: RecipeText }) {
   const [q, setQ] = useState('');
+  const [undo, setUndo] = useState<string[]>();
+  const pick = () => {
+    if (!recipe) return;
+    const next = autoPick(value, recipe);
+    setUndo(next.join('|') === value.join('|') ? undefined : value);
+    onChange(next);
+  };
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -68,6 +76,13 @@ export function CategoryPicker({ value, used, onChange, onClose }: { value: stri
             );
           }) : <span className="muted small">Nothing selected yet. Tap categories below to add them.</span>}
         </div>
+        {recipe && (
+          <div className="auto-pick">
+            <button type="button" className="btn" onClick={pick} disabled={!recipe.title.trim()}><Icon name="wand" size={16} />Auto-pick</button>
+            {undo ? <button type="button" className="undo" onClick={() => { onChange(undo); setUndo(undefined); }}>Undo</button>
+              : <span className="muted small">Picks from the title and ingredients. Your own categories stay.</span>}
+          </div>
+        )}
         <div className="modal-body">
           {typed && !exact && (
             <button type="button" className="mi" onClick={create}><Icon name="plus" />Create “{canonicalCategory(typed)}”</button>

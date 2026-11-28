@@ -4,7 +4,7 @@ import { allRecipes, mergeRecipes, saveRecipe } from '../db';
 import { existingMatch } from '../duplicates';
 import { parseRecipes } from '../parse';
 import { fixCaps } from '../caps';
-import { guessCategory } from '../categories';
+import { suggestCategories } from '../suggest';
 import { createDoc } from '../drive';
 import { download, fromJSON, toHTML, toJSON, toText } from '../exporters';
 import { Icon } from '../icons';
@@ -68,8 +68,7 @@ export function Settings({ recipes, anchor }: { recipes: Recipe[]; anchor?: stri
           const drafts = all.filter((d) => !existingMatch(d, saved));
           skipped += all.length - drafts.length;
           for (const d of drafts) {
-            const g = d.categories.length ? undefined : guessCategory(d.title, d.ingredients.join(' '));
-            await saveRecipe(g ? { ...d, categories: [g.name] } : d);
+            await saveRecipe(d.categories.length ? d : { ...d, categories: suggestCategories(d) });
           }
           seen += drafts.length; total += drafts.length;
         }

@@ -138,7 +138,7 @@ export function RecipeEdit({ recipe, draft, similar }: { recipe?: Recipe; draft?
         </label>
         <label className="lbl">Source link <small>optional</small><input id="source" className="field" type="url" value={source} onChange={(e) => setSource(e.target.value)} /></label>
       </div>
-      {picking && <CategoryPicker value={cats} used={used} onChange={setCats} onClose={() => setPicking(false)} />}
+      {picking && <CategoryPicker value={cats} used={used} onChange={setCats} onClose={() => setPicking(false)} recipe={{ title, ingredients: currentIng(), time }} />}
     </form>
   );
 }
