@@ -76,6 +76,7 @@ export function signOut() {
   if (t && window.google) window.google.accounts.oauth2.revoke(t);
   for (const k of Object.values(K)) set(k, null);
   set('drive_file_id', null);
+  set('drive_version', null);
   set('drive_folder_id', null);
   set('last_sync', null);
 }

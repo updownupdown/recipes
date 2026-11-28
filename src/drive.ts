@@ -27,15 +27,17 @@ async function findOne(token: string, q: string): Promise<string | null> {
   return (await r.json()).files?.[0]?.id ?? null;
 }
 
-async function exists(token: string, id: string): Promise<boolean> {
+/** The file's version number when it exists and is not in the trash. Drive bumps it on every change. */
+async function liveVersion(token: string, id: string): Promise<string | undefined> {
   try {
-    const r = await call(token, `${API}/files/${id}?fields=id,trashed`);
-    return !(await r.json()).trashed;
+    const j = await (await call(token, `${API}/files/${id}?fields=id,trashed,version`)).json();
+    return j.trashed ? undefined : String(j.version ?? '0');
   } catch (e) {
     if (e instanceof AuthError) throw e;
-    return false;
+    return undefined;
   }
 }
+const exists = async (token: string, id: string) => (await liveVersion(token, id)) !== undefined;
 
 /** The "MyRecipes" folder this app created in the user's Drive. */
 export async function folderId(token: string): Promise<string> {
@@ -55,9 +57,10 @@ export async function folderId(token: string): Promise<string> {
 }
 
 /** The recipes.json data file, created empty if missing. */
-export async function dataFileId(token: string): Promise<{ id: string; created: boolean }> {
+export async function dataFileId(token: string): Promise<{ id: string; created: boolean; version?: string }> {
   const cached = ls.get('drive_file_id');
-  if (cached && (await exists(token, cached))) return { id: cached, created: false };
+  const version = cached ? await liveVersion(token, cached) : undefined;
+  if (cached && version !== undefined) return { id: cached, created: false, version };
   let id = await findOne(token, `name='recipes.json' and appProperties has { key='myrecipes' and value='data' }`);
   let created = false;
   if (!id) {
@@ -88,12 +91,14 @@ export async function download(token: string, id: string): Promise<string> {
   return (await call(token, `${API}/files/${id}?alt=media`)).text();
 }
 
-export async function upload(token: string, id: string, body: string): Promise<void> {
-  await call(token, `${UPLOAD}/files/${id}?uploadType=media`, {
+/** Replaces the data file; returns its new version number. */
+export async function upload(token: string, id: string, body: string): Promise<string | undefined> {
+  const r = await call(token, `${UPLOAD}/files/${id}?uploadType=media&fields=version`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body,
   });
+  try { return String((await r.json()).version); } catch { return undefined; }
 }
 
 /** Create a Google Doc from HTML in the MyRecipes folder. Returns its web link. */

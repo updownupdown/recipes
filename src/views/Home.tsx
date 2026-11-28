@@ -56,7 +56,7 @@ export function Home({ recipes }: { recipes: Recipe[] }) {
           </nav>
 
           <section>
-            <div className="sec"><b>Cook next</b>{queue.length > 0 && <span className="muted small">{queue.length}</span>}</div>
+            <div className="sec"><b className="sec-ic"><Icon name="bookmark" size={18} />Cook next</b>{queue.length > 0 && <span className="muted small">{queue.length}</span>}</div>
             {queue.length > 0
               ? <div className="cards">{queue.map((r) => <RecipeCard key={r.id} r={r} />)}</div>
               : <p className="hint pad-x small muted"><Icon name="bookmark" size={13} />Tap the bookmark on a recipe to line it up here.</p>}
@@ -64,21 +64,21 @@ export function Home({ recipes }: { recipes: Recipe[] }) {
 
           {favs.length > 0 && (
             <section>
-              <div className="sec"><b>Favorites</b>{favs.length > 3 && <a href="#/favorites">See all<Icon name="chev" size={13} /></a>}</div>
+              <div className="sec"><b className="sec-ic"><Icon name="heart" size={18} />Favorites</b>{favs.length > 3 && <a href="#/favorites">See all<Icon name="chev" size={13} /></a>}</div>
               <div className="cards">{favs.slice(0, 3).map((r) => <RecipeCard key={r.id} r={r} />)}</div>
             </section>
           )}
 
           {added.length > 0 && (
             <section>
-              <div className="sec"><b>Recently added</b>{recipes.length > 3 && <a href="#/all" onClick={() => ss.set('list:all:sort', JSON.stringify('new'))}>See all<Icon name="chev" size={13} /></a>}</div>
+              <div className="sec"><b className="sec-ic"><Icon name="plus" size={18} />Recently added</b>{recipes.length > 3 && <a href="#/all" onClick={() => ss.set('list:all:sort', JSON.stringify('new'))}>See all<Icon name="chev" size={13} /></a>}</div>
               <div className="cards">{added.map((r) => <RecipeCard key={r.id} r={r} />)}</div>
             </section>
           )}
 
           {recent.length > 0 && (
             <section>
-              <div className="sec"><b>Recently viewed</b></div>
+              <div className="sec"><b className="sec-ic"><Icon name="eye" size={18} />Recently viewed</b></div>
               <div className="cards">{recent.map((r) => <RecipeCard key={r.id} r={r} />)}</div>
             </section>
           )}

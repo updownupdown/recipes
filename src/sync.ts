@@ -12,6 +12,12 @@ export type SyncState =
   | { kind: 'error'; message: string };
 
 const LAST = 'last_sync';
+const SEEN = 'drive_version'; // the Drive file version this device last merged
+const seenVersion = () => { try { return localStorage.getItem(SEEN); } catch { return null; } };
+// Set by any local write (edits, imports, restores) so a sync never skips them, whatever their timestamps.
+const DIRTY = 'sync_dirty';
+const isDirty = () => { try { return localStorage.getItem(DIRTY) === '1'; } catch { return true; } };
+const setDirty = (on: boolean) => { try { if (on) localStorage.setItem(DIRTY, '1'); else localStorage.removeItem(DIRTY); } catch { /* ignore */ } };
 let state: SyncState = initial();
 const subs = new Set<(s: SyncState) => void>();
 
@@ -46,7 +52,7 @@ export function syncNow(interactive = false): Promise<void> {
     let token = currentToken();
     if (!token) {
       if (!interactive) {
-        if (isSignedIn()) setState({ kind: 'needs-tap', dirty: await hasLocalChanges() });
+        if (isSignedIn()) setState({ kind: 'needs-tap', dirty: isDirty() || (await hasLocalChanges()) });
         return;
       }
       token = await requestToken();
@@ -54,19 +60,30 @@ export function syncNow(interactive = false): Promise<void> {
     if (!navigator.onLine) { setState({ kind: 'idle', last: lastSync() }); return; }
     setState({ kind: 'syncing' });
     if (!localStorage.getItem('g_email')) fetchEmail(token).catch(() => {});
-    const { id } = await dataFileId(token);
+    const started = Date.now();
+    const dirty = isDirty() || (await hasLocalChanges());
+    setDirty(false); // writes from here on mark it again and get their own sync
+    const { id, version } = await dataFileId(token);
+    // Nothing changed here or in Drive since the last sync: one small metadata request is enough.
+    if (!interactive && version && version === seenVersion() && !dirty) {
+      localStorage.setItem(LAST, String(started));
+      setState({ kind: 'idle', last: Date.now() });
+      return;
+    }
     const remote = fromJSON(await download(token, id));
     applying = true;
     try { await mergeRecipes(remote); } finally { applying = false; }
     const local = await db.recipes.toArray();
     const remoteMap = new Map(remote.map((r) => [r.id, r.updatedAt]));
     const needUpload = local.length !== remote.length || local.some((r) => remoteMap.get(r.id) !== r.updatedAt);
-    if (needUpload) await upload(token, id, toJSON(local));
+    const uploaded = needUpload ? await upload(token, id, toJSON(local)) : version;
+    try { if (uploaded) localStorage.setItem(SEEN, uploaded); else localStorage.removeItem(SEEN); } catch { /* ignore */ }
     keepWeeklyRevision(token, id).catch(() => {});
-    localStorage.setItem(LAST, String(Date.now()));
+    localStorage.setItem(LAST, String(started));
     setState({ kind: 'idle', last: Date.now() });
   })()
     .catch((e: Error) => {
+      setDirty(true); // try everything again next time
       if (e instanceof AuthError) setState({ kind: 'needs-tap', dirty: true });
       else setState({ kind: 'error', message: e.message });
       if (interactive) throw e;
@@ -84,10 +101,13 @@ export function markSignedOut() { setState({ kind: 'off' }); }
 export function startAutoSync() {
   const quiet = () => { if (isSignedIn()) syncNow(false).catch(() => {}); };
   quiet();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') quiet(); });
+  // Coming back to the app checks Drive, at most every 30 seconds (a quick switch away and back needs nothing).
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - (lastSync() ?? 0) > 30_000) quiet();
+  });
   addEventListener('online', quiet);
   let t: ReturnType<typeof setTimeout> | undefined;
-  const edited = () => { if (applying) return; clearTimeout(t); t = setTimeout(quiet, 1500); };
+  const edited = () => { if (applying) return; setDirty(true); clearTimeout(t); t = setTimeout(quiet, 3000); };
   db.recipes.hook('creating', edited);
   db.recipes.hook('updating', edited);
   // Token expiry: flip to "needs tap" when it lapses.
