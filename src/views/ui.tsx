@@ -39,7 +39,7 @@ export function CategoryTile({ name, count, href }: { name: string; count: numbe
   const look = categoryLook(name);
   return (
     <a className="cat tint" style={lookVars(look)} href={href}>
-      <span className="cat-ic"><Icon name={look.icon} size={16} /></span>
+      <span className="cat-ic"><Icon name={look.icon} size={20} /></span>
       <span><b>{name}</b><small>{count} recipe{count === 1 ? '' : 's'}</small></span>
     </a>
   );

@@ -80,17 +80,19 @@ button:disabled { opacity: .45; cursor: default; }
 .qa a b { font-weight: 600; font-size: 15px; }
 .qa a small { color: var(--mu); font-size: 12px; margin-top: -5px; }
 .qa a.dark { background: var(--ink); color: var(--on-ink); }
-.qa a.solid { background: var(--cfg); color: #fff; min-height: 84px; justify-content: space-between; padding: 14px; box-shadow: 0 2px 8px color-mix(in srgb, var(--cfg) 30%, transparent); }
+.qa a.solid { background: var(--cbg); color: var(--fg); min-height: 84px; justify-content: space-between; padding: 14px; box-shadow: none; }
+.qa a.solid .icon { color: var(--cfg); }
 .qa a.solid b { font-size: 17px; }
-@media (prefers-color-scheme: dark) { .qa a.solid { background: var(--cdk); color: #121315; box-shadow: none; } }
+@media (prefers-color-scheme: dark) { .qa a.solid { background: color-mix(in srgb, var(--cdk) 17%, transparent); color: var(--fg); } .qa a.solid .icon { color: var(--cdk); } }
 .qa a.dark small { color: color-mix(in srgb, var(--on-ink) 65%, transparent); }
 .sec { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 18px 8px; }
 .sec b { font-weight: 600; font-size: 17px; }
 .sec a { font-size: 13px; color: var(--mu); display: inline-flex; align-items: center; gap: 2px; }
 .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 16px; }
-.cat { border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; min-height: 58px; }
-.cat-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, #fff 62%, transparent); flex: none; }
-@media (prefers-color-scheme: dark) { .cat-ic { background: color-mix(in srgb, #fff 8%, transparent); } }
+.cat { border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; min-height: 58px; }
+.cat.tint { background: color-mix(in srgb, var(--cbg) 38%, #fff); }
+.cat-ic { display: grid; place-items: center; flex: none; }
+@media (prefers-color-scheme: dark) { .cat.tint { background: color-mix(in srgb, var(--cdk) 12%, transparent); } }
 .cat b { font-weight: 600; font-size: 14px; display: block; line-height: 1.15; }
 .cat small { font-size: 12px; opacity: .78; }
 .empty { padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
